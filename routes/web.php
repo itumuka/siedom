@@ -30,6 +30,8 @@ Route::get('/report/prodi/kelas', [ReportController::class, 'reportProdiPerKelas
 
 Route::get('/', [\App\Http\Controllers\LoginController::class, 'index'])->name('login');
 Route::get('/sso', [\App\Http\Controllers\LoginController::class, 'ssoLogin'])->name('sso');
+Route::get('/auth/google/redirect', [LoginController::class, 'redirectToGoogle'])->middleware('throttle:20,1')->name('auth.google.redirect');
+Route::get('/auth/google/callback', [LoginController::class, 'handleGoogleCallback'])->middleware('throttle:20,1')->name('auth.google.callback');
 Route::get('/logout', [\App\Http\Controllers\LoginController::class, 'logout'])->name('logout');
 Route::get('/makesession-pegawai', [LoginController::class, 'make_session_pegawa'])->name('makesession_pegawai');
 Route::get('/makesession-mahasiswa', [LoginController::class, 'make_session_mahasiswa'])->name('make_session_mahasiswa');

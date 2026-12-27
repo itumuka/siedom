@@ -18,9 +18,50 @@
     <link rel="stylesheet" href="{{ url('semidark/css/style.css') }}">
     <link rel="stylesheet" href="{{ url('semidark/css/skin_color.css') }}">
     <style>
-        /* .bg-img{
-        filter: blur(8px);
-    } */
+        .sso-divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 16px 0;
+            color: #6c757d;
+            font-size: 0.85rem;
+        }
+        .sso-divider::before,
+        .sso-divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .sso-divider span {
+            padding: 0 10px;
+        }
+        .btn-google-sso {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            height: 44px;
+            border-radius: 6px;
+            background: #ffffff;
+            color: #1f2937 !important;
+            font-weight: 600;
+            font-size: 0.94rem;
+            text-decoration: none !important;
+            border: 1px solid #d1d5db;
+            transition: background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .btn-google-sso:hover {
+            background: #f8fafc;
+            box-shadow: 0 4px 12px rgba(23, 43, 76, 0.12);
+            color: #111827 !important;
+        }
+        .sso-hint {
+            text-align: center;
+            font-size: 11.5px;
+            color: #6c757d;
+            margin-top: 8px;
+        }
     </style>
 </head>
 
@@ -43,7 +84,17 @@
                             </div>
                             <div class="p-40">
                                 {{-- <form method="post"> --}}
-                                <p class="notiferror"></p>
+                                <div class="notiferror">
+                                    @if(session('sso_error') || session('error'))
+                                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                            <strong>Gagal Login!</strong><br>
+                                            {{ session('sso_error') ?: session('error') }}
+                                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                                                <span aria-hidden="true">&times;</span>
+                                            </button>
+                                        </div>
+                                    @endif
+                                </div>
                                 <div class="form-group">
                                     <div class="input-group mb-3" style="height: 50px;">
                                         <div class="input-group-prepend">
@@ -82,6 +133,23 @@
                                         <button type="button" id="login_enter" onclick="aksilogin();" class="btn"
                                             style="width: 100%;background-color:#172B4C;color:#fff;">Login</button>
                                     </div>
+                                    @if(config('services.google.client_id'))
+                                        <div class="col-12">
+                                            <div class="sso-divider"><span>atau</span></div>
+                                            <a href="{{ route('auth.google.redirect') }}" class="btn-google-sso" id="btn-google-sso">
+                                                <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                                                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                                                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                                                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                                                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                                                </svg>
+                                                <span>Masuk dengan Google UMUKA</span>
+                                            </a>
+                                            <div class="sso-hint">
+                                                Gunakan akun <code>@umuka.ac.id</code> atau <code>@student.umuka.ac.id</code>
+                                            </div>
+                                        </div>
+                                    @endif
                                     <!-- /.col -->
                                     {{-- <a href="http://up45.ac.id">UP45</a>
                                     © 2023 --}}
