@@ -346,23 +346,23 @@
 
     <!-- Tabbed Navigation -->
     <ul class="nav nav-tabs nav-tabs-custom" id="reportTabs" role="tablist">
-        <li class="nav-item">
-            <a class="nav-link active" id="tab-dosen-link" data-toggle="tab" href="#pane-dosen" role="tab">
+        <li class="nav-item" role="presentation">
+            <a class="nav-link active" id="tab-dosen-link" data-bs-toggle="tab" data-bs-target="#pane-dosen" href="#pane-dosen" role="tab" aria-controls="pane-dosen" aria-selected="true">
                 <i class="fa fa-user-tie mr-1"></i> Kinerja Dosen Prodi (<span id="count-dosen">0</span>)
             </a>
         </li>
-        <li class="nav-item">
-            <a class="nav-link" id="tab-kelas-link" data-toggle="tab" href="#pane-kelas" role="tab">
+        <li class="nav-item" role="presentation">
+            <a class="nav-link" id="tab-kelas-link" data-bs-toggle="tab" data-bs-target="#pane-kelas" href="#pane-kelas" role="tab" aria-controls="pane-kelas" aria-selected="false">
                 <i class="fa fa-chalkboard mr-1"></i> Rekapitulasi Kelas & Matkul (<span id="count-kelas">0</span>)
             </a>
         </li>
-        <li class="nav-item">
-            <a class="nav-link" id="tab-persepsi-link" data-toggle="tab" href="#pane-persepsi" role="tab">
+        <li class="nav-item" role="presentation">
+            <a class="nav-link" id="tab-persepsi-link" data-bs-toggle="tab" data-bs-target="#pane-persepsi" href="#pane-persepsi" role="tab" aria-controls="pane-persepsi" aria-selected="false">
                 <i class="fa fa-chart-pie mr-1"></i> Persepsi Mahasiswa & Aspek Mutu
             </a>
         </li>
-        <li class="nav-item">
-            <a class="nav-link" id="tab-monev-link" data-toggle="tab" href="#pane-monev" role="tab">
+        <li class="nav-item" role="presentation">
+            <a class="nav-link" id="tab-monev-link" data-bs-toggle="tab" data-bs-target="#pane-monev" href="#pane-monev" role="tab" aria-controls="pane-monev" aria-selected="false">
                 <i class="fa fa-shield-halved mr-1"></i> Monev & Pembinaan Mutu
             </a>
         </li>
@@ -503,7 +503,7 @@
                     <h5 class="mb-0 font-weight-bold">
                         <i class="fa fa-trophy mr-2"></i> Dosen Kinerja Unggul (Apresiasi / Teladan Prodi)
                     </h5>
-                    <small class="text-white-50">Dosen dengan rata-rata skor $\ge 3.50$ dan memenuhi kuorum keterwakilan ($\ge 3$ responden)</small>
+                    <small class="text-white-50">Dosen dengan rata-rata skor &ge; 3.50 dan memenuhi kuorum keterwakilan (&ge; 3 responden)</small>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
@@ -529,7 +529,7 @@
 
             <!-- Dosen Prioritas Pembinaan (Collapsible demi privasi rapat) -->
             <div class="card-monev">
-                <div class="card-monev-header" data-toggle="collapse" data-target="#collapseMonevProdi" aria-expanded="false" aria-controls="collapseMonevProdi">
+                <div class="card-monev-header" data-bs-toggle="collapse" data-bs-target="#collapseMonevProdi" aria-expanded="false" aria-controls="collapseMonevProdi">
                     <div class="d-flex align-items-center">
                         <div class="mr-3" style="width: 36px; height: 36px; border-radius: 8px; background: #ea580c; color:#fff; display:flex; align-items:center; justify-content:center;">
                             <i class="fa fa-user-shield"></i>
@@ -538,7 +538,7 @@
                             <h6 class="mb-0 font-weight-bold text-dark">
                                 Dosen Prioritas Pembinaan & Pendampingan Mutu (Monev)
                             </h6>
-                            <small class="text-muted">Skor rata-rata $< 3.00$ dengan kuorum $\ge 3$ responden. <i>Klik untuk membuka/tutup rincian (rahasia).</i></small>
+                            <small class="text-muted">Skor rata-rata &lt; 3.00 dengan kuorum &ge; 3 responden. <i>Klik untuk membuka/tutup rincian (rahasia).</i></small>
                         </div>
                     </div>
                     <span class="badge badge-warning"><i class="fa fa-eye mr-1"></i> Buka / Tutup</span>
@@ -858,7 +858,7 @@ $(function(){
         var tbodyBest = $('#tbody-monev-best');
         tbodyBest.empty();
         if(!best.length){
-            tbodyBest.html('<tr><td colspan="7" class="text-center py-4 text-muted">Belum ada dosen yang mencapai kriteria unggul ($\ge 3.50$).</td></tr>');
+            tbodyBest.html('<tr><td colspan="7" class="text-center py-4 text-muted">Belum ada dosen yang mencapai kriteria unggul (&ge; 3.50).</td></tr>');
         } else {
             best.forEach(function(d, idx){
                 var tr = '<tr>' +
@@ -903,10 +903,27 @@ $(function(){
         if(chartBar) chartBar.resize();
     });
 
-    $('a[data-toggle="tab"]').on('shown.bs.tab', function(e){
-        if(chartPie) chartPie.resize();
-        if(chartBar) chartBar.resize();
+    // Tab switch handler (Bootstrap 5) + resize ECharts + sync URL hash
+    $('#reportTabs a[data-bs-toggle="tab"]').on('shown.bs.tab', function(e){
+        var targetHash = $(e.target).attr('href');
+        if (targetHash && history.replaceState) {
+            history.replaceState(null, null, targetHash);
+        }
+        setTimeout(function(){
+            if(chartPie) chartPie.resize();
+            if(chartBar) chartBar.resize();
+        }, 50);
     });
+
+    // Aktifkan tab sesuai URL hash saat halaman dibuka langsung (mis. #pane-kelas)
+    if (window.location.hash) {
+        var hashTabEl = document.querySelector('#reportTabs a[href="' + window.location.hash + '"]');
+        if (hashTabEl && typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+            new bootstrap.Tab(hashTabEl).show();
+        } else if (hashTabEl) {
+            $(hashTabEl).tab('show');
+        }
+    }
 });
 </script>
 @endsection
