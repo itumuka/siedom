@@ -244,18 +244,25 @@
         <form id="filter-form" class="row align-items-center">
             <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
                 <label class="font-weight-bold text-muted mb-1" style="font-size: 12px;">Fakultas</label>
-                <select id="select-fakultas" class="form-control form-control-sm">
-                    <option value="">-- Semua Fakultas --</option>
+                <select id="select-fakultas" class="form-control form-control-sm" {{ !empty($isKaprodi) ? 'disabled' : '' }}>
+                    @if(empty($isKaprodi))
+                        <option value="">-- Semua Fakultas --</option>
+                    @endif
                     @foreach($fakultas as $f)
-                        <option value="{{ $f->kode_fakultas }}">{{ $f->nama_fakultas }}</option>
+                        <option value="{{ $f->kode_fakultas }}" {{ !empty($isKaprodi) ? 'selected' : '' }}>{{ $f->nama_fakultas }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="col-md-4 col-sm-6 mb-2 mb-md-0">
-                <label class="font-weight-bold text-muted mb-1" style="font-size: 12px;">Program Studi</label>
-                <select id="select-prodi" class="form-control form-control-sm">
+                <label class="font-weight-bold text-muted mb-1" style="font-size: 12px;">
+                    Program Studi
+                    @if(!empty($isKaprodi))
+                        <span class="badge badge-info ml-1" style="font-size: 10px;">Khusus Prodi Anda</span>
+                    @endif
+                </label>
+                <select id="select-prodi" class="form-control form-control-sm" {{ !empty($isKaprodi) ? 'disabled' : '' }}>
                     @foreach($prodi as $p)
-                        <option value="{{ $p->kode_program_studi }}" data-fakultas="{{ $p->kode_fakultas }}">
+                        <option value="{{ $p->kode_program_studi }}" data-fakultas="{{ $p->kode_fakultas }}" {{ (!empty($lockedKodeProdi) && $lockedKodeProdi == $p->kode_program_studi) ? 'selected' : '' }}>
                             {{ $p->nama_program_studi }}
                         </option>
                     @endforeach
@@ -676,8 +683,11 @@ $(function(){
             // 6. Render Tab 4: Monev Mutu
             renderMonev(monev);
 
-        }).fail(function(){
-            alert('Terjadi kesalahan saat memuat laporan program studi.');
+        }).fail(function(xhr){
+            var msg = (xhr.responseJSON && xhr.responseJSON.error)
+                ? xhr.responseJSON.error
+                : 'Terjadi kesalahan saat memuat laporan program studi.';
+            alert(msg);
         });
     }
 

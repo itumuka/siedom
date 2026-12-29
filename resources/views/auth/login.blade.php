@@ -11,13 +11,48 @@
 
     <title> Log in </title>
 
-    <!-- Vendors Style-->
-    <link rel="stylesheet" href="{{ url('semidark/css/vendors_css.css') }}">
-
-    <!-- Style-->
-    <link rel="stylesheet" href="{{ url('semidark/css/style.css') }}">
-    <link rel="stylesheet" href="{{ url('semidark/css/skin_color.css') }}">
+    <!-- Minimal Critical CSS (replaces 70+ @import admin template stylesheets) -->
+    <link rel="stylesheet" href="{{ url('assets/vendor_components/bootstrap/dist/css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url('assets/vendor_components/jquery-toast-plugin-master/src/jquery.toast.css') }}">
     <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #172B4C;
+            color: #172b4c;
+        }
+        .h-p100 { height: 100% !important; }
+        .rounded30 { border-radius: 30px; }
+        .p-20 { padding: 20px !important; }
+        .p-40 { padding: 40px !important; }
+        .pb-0 { padding-bottom: 0 !important; }
+        .mt-20 { margin-top: 20px !important; }
+        .content-top-agile { text-align: center; position: relative; }
+        .content-top-agile img.h-100 { height: 100px !important; width: auto; max-width: 100%; object-fit: contain; }
+        .input-group-text {
+            border-color: #d1d5db;
+            color: #4b5563;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+        }
+        .form-control {
+            height: 100%;
+            border-color: #d1d5db;
+        }
+        .form-control:focus {
+            border-color: #172B4C;
+            box-shadow: 0 0 0 0.15rem rgba(23, 43, 76, 0.15);
+        }
+        #login_enter {
+            height: 44px;
+            border-radius: 6px;
+            font-weight: 600;
+            transition: opacity 0.2s ease;
+        }
+        #login_enter:hover { opacity: 0.92; }
         .sso-divider {
             display: flex;
             align-items: center;
@@ -98,21 +133,23 @@
                                 <div class="form-group">
                                     <div class="input-group mb-3" style="height: 50px;">
                                         <div class="input-group-prepend">
-                                            <span class="input-group-text bg-transparent"><i
-                                                    class="fa fa-user "></i></span>
+                                            <span class="input-group-text bg-transparent">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                            </span>
                                         </div>
                                         <input type="text" class="form-control" name="username" id="username"
-                                            placeholder="Username">
+                                            autocomplete="username" placeholder="Username">
                                     </div>
                                 </div>
                                 <div class="form-group">
                                     <div class="input-group mb-3" style="height: 50px;">
                                         <div class="input-group-prepend">
-                                            <span class="input-group-text  bg-transparent"><i
-                                                    class="fa fa-lock"></i></span>
+                                            <span class="input-group-text bg-transparent">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                            </span>
                                         </div>
                                         <input type="password" class="form-control" name="password" id="password"
-                                            placeholder="Password">
+                                            autocomplete="current-password" placeholder="Password">
                                     </div>
                                 </div>
                                 <div class="row">
@@ -180,10 +217,8 @@
     </div>
 
 
-    <!-- Vendor JS -->
+    <!-- Vendor JS (only what login needs) -->
     <script src="{{ url('semidark/js/vendors.min.js') }}"></script>
-    <script src="{{ url('semidark/js/pages/chat-popup.js') }}"></script>
-    <script src="{{ url('assets/icons/feather-icons/feather.min.js') }}"></script>
     <script src="{{ url('assets/vendor_components/jquery-toast-plugin-master/src/jquery.toast.js') }}"></script>
     <script>
         // $("#password").keypress(function(event) {
@@ -221,7 +256,7 @@
 
         function stopSpinner() {
             $("#login_enter").prop("disabled", false);
-            $("#login_enter").html('<i class="fas fa-sync"></i> Login');
+            $("#login_enter").html('Login');
         }
 
 
@@ -325,6 +360,12 @@
                         // showToastr('error', 'Error!', result.error);
                     }
                     // console.log(result);
+                    stopSpinner();
+                },
+                error: function() {
+                    $(".notiferror").html(
+                        '<div class="alert alert-danger alert-dismissible fade show" role="alert"><strong>Gagal Login!</strong><br>Tidak dapat terhubung ke server autentikasi. Silakan coba lagi.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>'
+                    );
                     stopSpinner();
                 }
             })

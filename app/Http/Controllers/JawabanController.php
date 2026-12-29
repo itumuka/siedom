@@ -40,8 +40,8 @@ class JawabanController extends Controller
                     'akd_program_studi.nama_program_studi'
                 );
     
-            $totalRecords = $query->count();
             $data = $query->get();
+            $totalRecords = $data->count();
     
             return response()->json([
                 'draw' => intval(request()->get('draw')),
@@ -83,8 +83,8 @@ class JawabanController extends Controller
                     'akd_program_studi.nama_program_studi'
                 );
 
-            $totalRecords = $query->count();
             $data = $query->get();
+            $totalRecords = $data->count();
 
             return response()->json([
                 'draw' => intval(request()->get('draw')),

@@ -27,13 +27,109 @@ class ReportController extends Controller
         }
     }
 
+    private function isAdminPegawai(): bool
+    {
+        return Session::get('tipe') === 'Pegawai';
+    }
+
+    private function isKaprodi(): bool
+    {
+        return Session::get('tipe') === 'Dosen'
+            && (bool) (Session::get('is_kaprodi') || Session::get('kaprodi') || Session::get('pimpinan_prodi'));
+    }
+
+    private function getKaprodiKodeProdi(): ?string
+    {
+        $sessionProdi = Session::get('kode_program_studi');
+        if (!empty($sessionProdi)) {
+            return (string) $sessionProdi;
+        }
+
+        $kaprodiVal = Session::get('kaprodi') ?: Session::get('pimpinan_prodi');
+        if (!empty($kaprodiVal)) {
+            $exists = DB::table('akd_program_studi')
+                ->where('kode_program_studi', $kaprodiVal)
+                ->value('kode_program_studi');
+            if ($exists) {
+                return (string) $exists;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Validasi akses dan kembalikan [kode_prodi, errorResponse].
+     * Kaprodi dikunci ketat pada program studinya sendiri (tidak dapat mengakses prodi lain).
+     */
+    private function resolveAuthorizedKodeProdi(Request $request): array
+    {
+        if (!Session::has('tipe')) {
+            return [null, response()->json(['error' => 'Sesi berakhir. Silakan login kembali.'], 401)];
+        }
+
+        if ($this->isAdminPegawai()) {
+            $kode_prodi = $request->input('kode_prodi', Session::get('kode_program_studi'));
+            if (!$kode_prodi) {
+                $kode_prodi = DB::table('akd_program_studi')->value('kode_program_studi');
+            }
+            return [$kode_prodi, null];
+        }
+
+        if ($this->isKaprodi()) {
+            $kaprodiProdi = $this->getKaprodiKodeProdi();
+            if (!$kaprodiProdi) {
+                return [null, response()->json(['error' => 'Kode Program Studi Kaprodi tidak ditemukan pada sesi Anda.'], 403)];
+            }
+
+            $requestedProdi = $request->input('kode_prodi');
+            if ($requestedProdi !== null && $requestedProdi !== '' && (string) $requestedProdi !== $kaprodiProdi) {
+                return [null, response()->json(['error' => 'Akses ditolak: Kaprodi hanya dapat melihat hasil evaluasi Program Studi sendiri.'], 403)];
+            }
+
+            return [$kaprodiProdi, null];
+        }
+
+        return [null, response()->json(['error' => 'Anda tidak memiliki izin mengakses Laporan Program Studi.'], 403)];
+    }
+
     public function prodiReportView()
     {
-        $fakultas = DB::table('akd_fakultas')->select('kode_fakultas', 'nama_fakultas')->get();
-        $prodi = DB::table('akd_program_studi')->select('kode_program_studi', 'nama_program_studi', 'kode_fakultas')->get();
+        if (!Session::has('tipe')) {
+            return redirect()->route('login');
+        }
+
+        $isKaprodi = $this->isKaprodi();
+
+        if (!$this->isAdminPegawai() && !$isKaprodi) {
+            abort(403, 'Anda tidak memiliki akses ke Laporan Evaluasi Program Studi.');
+        }
+
         $mregList = DB::table('akd_mreg')->orderBy('id_mreg', 'desc')->take(10)->get();
 
-        return view('admin.report.prodi', compact('fakultas', 'prodi', 'mregList'));
+        if ($isKaprodi) {
+            $lockedKodeProdi = $this->getKaprodiKodeProdi();
+            if (!$lockedKodeProdi) {
+                abort(403, 'Kode Program Studi Kaprodi tidak ditemukan pada sesi Anda.');
+            }
+
+            $prodi = DB::table('akd_program_studi')
+                ->where('kode_program_studi', $lockedKodeProdi)
+                ->select('kode_program_studi', 'nama_program_studi', 'kode_fakultas')
+                ->get();
+
+            $kodeFakultas = $prodi->pluck('kode_fakultas')->filter()->unique()->values();
+            $fakultas = DB::table('akd_fakultas')
+                ->whereIn('kode_fakultas', $kodeFakultas)
+                ->select('kode_fakultas', 'nama_fakultas')
+                ->get();
+        } else {
+            $lockedKodeProdi = null;
+            $fakultas = DB::table('akd_fakultas')->select('kode_fakultas', 'nama_fakultas')->get();
+            $prodi = DB::table('akd_program_studi')->select('kode_program_studi', 'nama_program_studi', 'kode_fakultas')->get();
+        }
+
+        return view('admin.report.prodi', compact('fakultas', 'prodi', 'mregList', 'isKaprodi', 'lockedKodeProdi'));
     }
 
     /**
@@ -41,17 +137,16 @@ class ReportController extends Controller
      */
     public function getProdiReportData(Request $request)
     {
-        $kode_prodi = $request->input('kode_prodi', Session::get('kode_program_studi'));
-        $id_mreg    = $request->input('id_mreg', Session::get('id_mreg'));
+        [$kode_prodi, $errorResponse] = $this->resolveAuthorizedKodeProdi($request);
+        if ($errorResponse) {
+            return $errorResponse;
+        }
+
+        $id_mreg = $request->input('id_mreg', Session::get('id_mreg'));
 
         // Fallback jika id_mreg tidak diset
         if (!$id_mreg) {
             $id_mreg = DB::table('akd_mreg')->orderBy('id_mreg', 'desc')->value('id_mreg');
-        }
-
-        // Fallback jika kode_prodi tidak diset: ambil prodi pertama
-        if (!$kode_prodi) {
-            $kode_prodi = DB::table('akd_program_studi')->value('kode_program_studi');
         }
 
         $prodiInfo = DB::table('akd_program_studi')
@@ -345,12 +440,12 @@ class ReportController extends Controller
 
     public function reportProdiUniversal(Request $request)
     {
-        $kode_prodi = $request->input('kode_prodi', Session::get('kode_program_studi'));
-        $id_mreg    = $request->input('id_mreg', Session::get('id_mreg'));
-
-        if (!$kode_prodi) {
-            $kode_prodi = DB::table('akd_program_studi')->value('kode_program_studi');
+        [$kode_prodi, $errorResponse] = $this->resolveAuthorizedKodeProdi($request);
+        if ($errorResponse) {
+            return $errorResponse;
         }
+
+        $id_mreg = $request->input('id_mreg', Session::get('id_mreg'));
         if (!$id_mreg) {
             $id_mreg = DB::table('akd_mreg')->orderBy('id_mreg', 'desc')->value('id_mreg');
         }
@@ -379,12 +474,12 @@ class ReportController extends Controller
 
     public function reportProdiPerDosen(Request $request)
     {
-        $kode_prodi = $request->input('kode_prodi', Session::get('kode_program_studi'));
-        $id_mreg    = $request->input('id_mreg', Session::get('id_mreg'));
-
-        if (!$kode_prodi) {
-            $kode_prodi = DB::table('akd_program_studi')->value('kode_program_studi');
+        [$kode_prodi, $errorResponse] = $this->resolveAuthorizedKodeProdi($request);
+        if ($errorResponse) {
+            return $errorResponse;
         }
+
+        $id_mreg = $request->input('id_mreg', Session::get('id_mreg'));
         if (!$id_mreg) {
             $id_mreg = DB::table('akd_mreg')->orderBy('id_mreg', 'desc')->value('id_mreg');
         }
@@ -428,13 +523,14 @@ class ReportController extends Controller
 
     public function reportProdiPerKelas(Request $request)
     {
-        $id_dosen   = $request->input('id_dosen');
-        $kode_prodi = $request->input('kode_prodi', Session::get('kode_program_studi'));
-        $id_mreg    = $request->input('id_mreg', Session::get('id_mreg'));
-
-        if (!$kode_prodi) {
-            $kode_prodi = DB::table('akd_program_studi')->value('kode_program_studi');
+        [$kode_prodi, $errorResponse] = $this->resolveAuthorizedKodeProdi($request);
+        if ($errorResponse) {
+            return $errorResponse;
         }
+
+        $id_dosen = $request->input('id_dosen');
+        $id_mreg  = $request->input('id_mreg', Session::get('id_mreg'));
+
         if (!$id_mreg) {
             $id_mreg = DB::table('akd_mreg')->orderBy('id_mreg', 'desc')->value('id_mreg');
         }
