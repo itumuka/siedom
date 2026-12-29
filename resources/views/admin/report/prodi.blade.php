@@ -761,7 +761,7 @@ $(function(){
                     '<span class="badge badge-' + k.badge + '" style="font-size:11px; padding:4px 8px;">' + k.predikat + '</span>' +
                 '</td>' +
                 '<td class="text-center">' +
-                    '<a href="{{ url("/admin/kelas") }}/' + k.id_kelas + '/soal" class="btn btn-xs btn-outline-info" title="Lihat Analisis Butir Soal">' +
+                    '<a href="{{ !empty($isKaprodi) ? url("/dosen/kelas") : url("/admin/kelas") }}/' + k.id_kelas + '/soal" class="btn btn-xs btn-outline-info" title="Lihat Analisis Butir Soal">' +
                         '<i class="fa fa-chart-pie mr-1"></i> Soal' +
                     '</a>' +
                 '</td>' +

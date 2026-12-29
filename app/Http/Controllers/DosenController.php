@@ -25,8 +25,52 @@ class DosenController extends Controller
         return view('dosen.courses', compact('title', 'parent_breadcrumb'));
     }
 
+    private function canAccessKelasAsDosenOrKaprodi($id_kelas): bool
+    {
+        $id_pegawai = Session::get('id_pegawai');
+
+        $isOwner = DB::table('akd_kelas_kuliah')
+            ->join('akd_penawaran_matakuliah', 'akd_kelas_kuliah.id_tawar', '=', 'akd_penawaran_matakuliah.id_tawar')
+            ->where('akd_kelas_kuliah.id_kelas', $id_kelas)
+            ->where('akd_penawaran_matakuliah.kode_dosen', $id_pegawai)
+            ->exists();
+
+        if ($isOwner) {
+            return true;
+        }
+
+        $isKaprodi = Session::get('tipe') === 'Dosen'
+            && (bool) (Session::get('is_kaprodi') || Session::get('kaprodi') || Session::get('pimpinan_prodi'));
+
+        if ($isKaprodi) {
+            $kodeProdi = Session::get('kode_program_studi');
+            if (empty($kodeProdi)) {
+                $kaprodiVal = Session::get('kaprodi') ?: Session::get('pimpinan_prodi');
+                if (!empty($kaprodiVal)) {
+                    $kodeProdi = DB::table('akd_program_studi')
+                        ->where('kode_program_studi', $kaprodiVal)
+                        ->value('kode_program_studi');
+                }
+            }
+
+            if (!empty($kodeProdi)) {
+                return DB::table('akd_kelas_kuliah')
+                    ->join('akd_penawaran_matakuliah', 'akd_kelas_kuliah.id_tawar', '=', 'akd_penawaran_matakuliah.id_tawar')
+                    ->where('akd_kelas_kuliah.id_kelas', $id_kelas)
+                    ->where('akd_penawaran_matakuliah.kode_program_studi', $kodeProdi)
+                    ->exists();
+            }
+        }
+
+        return false;
+    }
+
     public function overviewSoal($id_kelas)
     {
+        if (!$this->canAccessKelasAsDosenOrKaprodi($id_kelas)) {
+            abort(403, 'Anda tidak berwenang mengakses detail soal kelas ini.');
+        }
+
         return view('dosen.overview_soal', ['id_kelas' => $id_kelas]);
     }
 
@@ -72,17 +116,10 @@ class DosenController extends Controller
 
     public function getAllSoalData($id_kelas)
     {
-        $id_pegawai = Session::get('id_pegawai');
-        $id_mreg    = Session::get('id_mreg');
+        $id_mreg = Session::get('id_mreg');
 
-        // Validasi kepemilikan kelas oleh dosen yang sedang login
-        $isOwner = DB::table('akd_kelas_kuliah')
-            ->join('akd_penawaran_matakuliah', 'akd_kelas_kuliah.id_tawar', '=', 'akd_penawaran_matakuliah.id_tawar')
-            ->where('akd_kelas_kuliah.id_kelas', $id_kelas)
-            ->where('akd_penawaran_matakuliah.kode_dosen', $id_pegawai)
-            ->exists();
-
-        if (!$isOwner) {
+        // Validasi kepemilikan kelas oleh dosen pengampu atau Kaprodi pada prodi yang sama
+        if (!$this->canAccessKelasAsDosenOrKaprodi($id_kelas)) {
             return response()->json(['error' => 'Anda tidak berwenang mengakses data kelas ini.'], 403);
         }
 
