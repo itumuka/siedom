@@ -21,8 +21,16 @@ class Cekdosen
     {
         if (Session::get('tipe') == "Dosen") {
             return $next($request);
-        } else {
-            return redirect(route('dosen.dashboard'));
         }
+
+        if (Session::get('tipe') == "Pegawai") {
+            return redirect(route('admin.dashboard'));
+        }
+
+        if (Session::get('tipe') == "Mahasiswa") {
+            return redirect(route('dashboard'));
+        }
+
+        return redirect(route('login'));
     }
 }
